@@ -1,0 +1,2 @@
+# Backend dependencies will be added later.
+# Planned: fastapi, uvicorn, pydantic, python-multipart, etc.
