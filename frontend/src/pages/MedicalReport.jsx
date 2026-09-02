@@ -196,7 +196,11 @@ export default function MedicalReport() {
               className="small muted"
               style={{ marginTop: 4, fontSize: '0.85rem' }}
             >
-              {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
+              {item.reportDate
+                ? `Report date: ${new Date(`${item.reportDate}T00:00:00`).toLocaleDateString()}`
+                : item.createdAt
+                  ? `Uploaded: ${new Date(item.createdAt).toLocaleString()}`
+                  : ''}
             </div>
           </div>
         ))}
