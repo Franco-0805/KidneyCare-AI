@@ -11,6 +11,7 @@ import {
   Filler,
 } from 'chart.js'
 import SectionCard from '../components/SectionCard'
+import { apiUrl } from '../api'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler)
 
@@ -55,7 +56,7 @@ export default function HealthTrends() {
         return
       }
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/reports/history', {
+        const response = await fetch(apiUrl('/api/reports/history'), {
           headers: { Authorization: `Bearer ${token}` },
         })
         const data = await response.json()

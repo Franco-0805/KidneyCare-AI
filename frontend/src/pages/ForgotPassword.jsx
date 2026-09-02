@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { apiUrl } from '../api'
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
@@ -23,7 +24,7 @@ export default function ForgotPassword() {
 
     try {
       const response = await fetch(
-        'http://127.0.0.1:8000/api/auth/forgot-password',
+        apiUrl('/api/auth/forgot-password'),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

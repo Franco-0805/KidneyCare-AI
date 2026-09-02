@@ -4,6 +4,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 import { useNavigate } from 'react-router-dom'
 import MetricCard from '../components/MetricCard'
 import SectionCard from '../components/SectionCard'
+import { apiUrl } from '../api'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend)
 
@@ -49,7 +50,7 @@ export default function Dashboard() {
       }
 
       const request = async path => {
-        const response = await fetch(`http://127.0.0.1:8000${path}`, {
+        const response = await fetch(apiUrl(path), {
           headers: { Authorization: `Bearer ${token}` },
         })
         const data = await response.json()

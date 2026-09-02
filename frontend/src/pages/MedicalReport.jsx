@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import SectionCard from '../components/SectionCard'
 import { useReport } from '../context/ReportContext'
+import { apiUrl } from '../api'
 
 export default function MedicalReport() {
   // State
@@ -27,7 +28,7 @@ export default function MedicalReport() {
       }
 
       const response = await fetch(
-        'http://127.0.0.1:8000/api/reports/history',
+        apiUrl('/api/reports/history'),
         {
           method: 'GET',
           headers: {
@@ -74,7 +75,7 @@ export default function MedicalReport() {
 
       // Send report to backend
       const response = await fetch(
-        'http://127.0.0.1:8000/api/reports/analyze',
+        apiUrl('/api/reports/analyze'),
         {
           method: 'POST',
           headers: {

@@ -1,6 +1,7 @@
 import SectionCard from "../components/SectionCard";
 import { useState } from "react";
 import { useReport } from "../context/ReportContext";
+import { apiUrl } from "../api";
 
 export default function DietAnalysis() {
   const { report } = useReport();
@@ -50,7 +51,7 @@ export default function DietAnalysis() {
 }
 
       const response = await fetch(
-        "http://127.0.0.1:8000/api/diet/analyze",
+        apiUrl("/api/diet/analyze"),
         {
           method: "POST",
           headers: {

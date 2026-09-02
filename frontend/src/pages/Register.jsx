@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { apiUrl } from '../api'
 
 export default function Register() {
   const navigate = useNavigate()
@@ -38,7 +39,7 @@ export default function Register() {
     try {
       // 4. Send registration request to FastAPI
       const response = await fetch(
-        'http://127.0.0.1:8000/api/auth/register',
+        apiUrl('/api/auth/register'),
         {
           method: 'POST',
           headers: {
