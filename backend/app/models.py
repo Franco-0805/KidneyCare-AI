@@ -1,20 +1,70 @@
-from sqlalchemy import Column
-from sqlalchemy import Integer
-from sqlalchemy import String
-from sqlalchemy import Text
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.orm import relationship
 from datetime import datetime
-from sqlalchemy import DateTime
+
 
 from app.database import Base
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    name = Column(
+        String,
+        nullable=False
+    )
+
+    email = Column(
+        String,
+        unique=True,
+        index=True,
+        nullable=False
+    )
+
+    hashed_password = Column(
+        String,
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow
+    )
+
+    reports = relationship(
+        "Report",
+        back_populates="user"
+    )
+
+    food_analyses = relationship(
+        "FoodAnalysis",
+        back_populates="user"
+    )
+
+
 class Report(Base):
     __tablename__ = "reports"
+    __table_args__ = (
+        Index("ix_reports_user_created_at", "user_id", "created_at"),
+    )
 
 #define the columns of the table
     id = Column(
         Integer,
         primary_key=True,
         index=True
+    )
+
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True
     )
 
     filename = Column(String)
@@ -31,4 +81,49 @@ class Report(Base):
     created_at = Column(
         DateTime,
         default=datetime.utcnow 
+    )
+
+    user = relationship(
+        "User",
+        back_populates="reports"
+    )
+
+
+
+class FoodAnalysis(Base):
+    __tablename__ = "food_analyses"
+    __table_args__ = (
+        Index("ix_food_analyses_user_created_at", "user_id", "created_at"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    # JSON:
+    # [{"name": "rice", "confidence": 0.86}, ...]
+    foods = Column(
+        Text,
+        nullable=False
+    )
+
+    # JSON:
+    # calories, protein, purine level, etc.
+    nutrition = Column(Text)
+
+    # Personalized recommendation
+    recommendation = Column(Text)
+
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow
+    )
+
+    user = relationship(
+        "User",
+        back_populates="food_analyses"
     )

@@ -31,6 +31,13 @@ export default function DietAnalysis() {
     setError("");
 
     try {
+      const token = localStorage.getItem("access_token");
+
+      if (!token) {
+        setError("Please sign in before analyzing food.");
+        return;
+      }
+
       const formData = new FormData();
       formData.append("file", foodFile);
       
@@ -46,6 +53,9 @@ export default function DietAnalysis() {
         "http://127.0.0.1:8000/api/diet/analyze",
         {
           method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
           body: formData,
         }
       );
@@ -261,6 +271,16 @@ export default function DietAnalysis() {
               >
                 {foodResult.foodName}
               </div>
+
+              {typeof foodResult.confidence === "number" && (
+                <div
+                  className="small muted"
+                  style={{ marginTop: 6 }}
+                >
+                  AI confidence: {Math.round(foodResult.confidence * 100)}%
+                  {" · "}Please verify the result before using the dietary advice.
+                </div>
+              )}
 
               <div
                 className="small muted"

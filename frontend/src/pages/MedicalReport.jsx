@@ -1,78 +1,126 @@
+import { useEffect, useState } from 'react'
 import SectionCard from '../components/SectionCard'
-import {useState, useEffect} from "react";
-import { useReport } from "../context/ReportContext";
+import { useReport } from '../context/ReportContext'
 
 export default function MedicalReport() {
-  // state
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [history, setHistory] = useState([]);
-  const { report, setReport } = useReport();
+  // State
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [history, setHistory] = useState([])
 
-  // load history to ui
+  const { report, setReport } = useReport()
+
+  // Load report history when page opens
   useEffect(() => {
-    loadHistory();
-  }, []);
+    loadHistory()
+  }, [])
 
+  // Load current user's report history
   async function loadHistory() {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/reports/history");
-      if (!response.ok) return;
-      const data = await response.json();
-      setHistory(data || []);
+      const token = localStorage.getItem('access_token')
+
+      if (!token) {
+        console.log('No access token found')
+        return
+      }
+
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/reports/history',
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      )
+
+      if (!response.ok) {
+        console.error('Failed to load history:', response.status)
+        return
+      }
+
+      const data = await response.json()
+      console.log('Report history:', data)
+      setHistory(data || [])
     } catch (err) {
-      console.error('Failed to load history', err);
+      console.error('Failed to load history:', err)
     }
   }
 
-
-
-
-
+  // Upload and analyze medical report
   async function analyzeReport() {
-    setLoading(true);
+    if (!selectedFile) {
+      setError('Please select a file first.')
+      return
+    }
+
+    setLoading(true)
+    setError('')
+
     try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
+      // Get JWT
+      const token = localStorage.getItem('access_token')
 
-      const response = await fetch("http://127.0.0.1:8000/api/reports/analyze", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      console.log("status:", response.status);
-      console.log("data:", data);
-
-      if (!response.ok) {
-        const errorMessage =
-          typeof data.detail === "string"
-            ? data.detail
-            : `${data.detail?.message ?? ""} ${data.detail?.reason ?? ""}`;
-        setError(errorMessage);
-        return;
+      if (!token) {
+        setError('Please sign in first.')
+        return
       }
 
-      setError("");
-      setReport(data);
-      // refresh history
-      loadHistory();
+      // Create multipart/form-data
+      const formData = new FormData()
+      formData.append('file', selectedFile)
+
+      // Send report to backend
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/reports/analyze',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: formData
+        }
+      )
+
+      const data = await response.json()
+      console.log('Analyze status:', response.status)
+      console.log('Analyze data:', data)
+
+      // Backend returned error
+      if (!response.ok) {
+        const errorMessage =
+          typeof data.detail === 'string'
+            ? data.detail
+            : `${data.detail?.message ?? ''} ${data.detail?.reason ?? ''}`
+
+        setError(errorMessage || 'Unable to analyze this report.')
+        return
+      }
+
+      // Save report to global ReportContext
+      setReport(data)
+      setError('')
+
+      // Reload history after successful upload
+      await loadHistory()
     } catch (error) {
-      console.error("Error occurred while analyzing report:", error);
-      setError("Unable connect to the server");
+      console.error('Error occurred while analyzing report:', error)
+      setError('Unable to connect to the server')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
   }
 
   return (
     <div className="grid-even">
+      {/* Upload Medical Report */}
       <SectionCard>
         <h3 className="section-title">Upload medical report</h3>
         <p className="small muted" style={{ marginTop: 8 }}>
-          PDF, JPG or PNG. This UI currently simulates OCR extraction.
+          PDF, JPG or PNG. Upload your laboratory report for AI-assisted
+          extraction and interpretation.
         </p>
 
         <label className="upload-box">
@@ -81,8 +129,11 @@ export default function MedicalReport() {
             accept=".pdf,.jpg,.jpeg,.png"
             style={{ display: 'none' }}
             onChange={(event) => {
-              const file = event.target.files[0];
-              setSelectedFile(file);
+              const file = event.target.files[0]
+              setSelectedFile(file)
+
+              // Clear old error when new file selected
+              setError('')
             }}
           />
 
@@ -95,15 +146,17 @@ export default function MedicalReport() {
           </div>
         </label>
 
+        {/* Analyze Button */}
         <button
           className="btn btn-primary"
           style={{ width: '100%', marginTop: 16 }}
           disabled={loading || !selectedFile}
           onClick={analyzeReport}
         >
-          {loading ? 'Analyzing...' : 'Run demo analysis'}
+          {loading ? 'Analyzing...' : 'Analyze report'}
         </button>
 
+        {/* Error Message */}
         {error && (
           <div className="callout callout-amber" style={{ marginTop: 16 }}>
             <strong>Unable to analyze this file</strong>
@@ -114,8 +167,18 @@ export default function MedicalReport() {
         )}
       </SectionCard>
 
+      {/* Report History */}
       <SectionCard>
         <h3 className="section-title">Report History</h3>
+
+        {/* Empty History */}
+        {history.length === 0 && (
+          <div className="small muted" style={{ marginTop: 12 }}>
+            No reports uploaded yet.
+          </div>
+        )}
+
+        {/* History List */}
         {history.map((item) => (
           <div
             key={item.id}
@@ -129,17 +192,28 @@ export default function MedicalReport() {
             <div className="small muted" style={{ marginTop: 6 }}>
               {item.summary}
             </div>
-            <div className="small muted" style={{ marginTop: 4, fontSize: '0.85rem' }}>
+            <div
+              className="small muted"
+              style={{ marginTop: 4, fontSize: '0.85rem' }}
+            >
               {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
             </div>
           </div>
         ))}
       </SectionCard>
 
+      {/* Current Report */}
       {report && (
         <div style={{ display: 'grid', gap: 22 }}>
+          {/* Extracted Indicators */}
           <SectionCard>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}
+            >
               <h3 className="section-title">Extracted indicators</h3>
               <span className="badge badge-success">OCR complete</span>
             </div>
@@ -155,32 +229,33 @@ export default function MedicalReport() {
                   </tr>
                 </thead>
                 <tbody>
-                  {report.indicators.map((indicator) => (
+                  {report.indicators?.map((indicator) => (
                     <tr key={indicator.name}>
                       <td>
                         <strong>{indicator.name}</strong>
                       </td>
-
                       <td>
                         {indicator.value} {indicator.unit}
                       </td>
-
                       <td
                         style={{
                           color:
                             indicator.status === 'high'
                               ? '#d97706'
                               : indicator.status === 'normal'
-                              ? '#059669'
-                              : '#2563eb',
-                          fontWeight: 600,
+                                ? '#059669'
+                                : '#2563eb',
+                          fontWeight: 600
                         }}
                       >
                         {indicator.status}
                       </td>
-
                       <td
-                        style={{ fontSize: '0.85rem', color: '#6b7280', lineHeight: 1.5 }}
+                        style={{
+                          fontSize: '0.85rem',
+                          color: '#6b7280',
+                          lineHeight: 1.5
+                        }}
                       >
                         {indicator.meaning}
                       </td>
@@ -191,26 +266,34 @@ export default function MedicalReport() {
             </div>
           </SectionCard>
 
+          {/* AI Interpretation */}
           <SectionCard>
             <h3 className="section-title">AI interpretation</h3>
-            <p className="small muted" style={{ lineHeight: 1.7, marginTop: 12 }}>
+            <p
+              className="small muted"
+              style={{ lineHeight: 1.7, marginTop: 12 }}
+            >
               {report.summary}
             </p>
+
             <div className="grid-even" style={{ marginTop: 16 }}>
+              {/* Possible Conditions */}
               <div className="callout callout-amber">
                 <div style={{ fontWeight: 700 }}>Possible concern</div>
                 <div className="small" style={{ marginTop: 7 }}>
-                  {report.possibleConditions.map((condition) => (
+                  {report.possibleConditions?.map((condition) => (
                     <div key={condition} className="small">
                       {condition}
                     </div>
                   ))}
                 </div>
               </div>
+
+              {/* Follow Up */}
               <div className="callout callout-blue">
                 <div style={{ fontWeight: 700 }}>Possible follow-up</div>
                 <div className="small" style={{ marginTop: 7 }}>
-                  {report.followUp.map((item) => (
+                  {report.followUp?.map((item) => (
                     <div key={item} className="small">
                       {item}
                     </div>
@@ -222,5 +305,5 @@ export default function MedicalReport() {
         </div>
       )}
     </div>
-  );
+  )
 }

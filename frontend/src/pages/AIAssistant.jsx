@@ -1,21 +1,60 @@
 import { useState } from 'react'
-import SectionCard from '../components/SectionCard'
 
 export default function AIAssistant() {
   const [messages, setMessages] = useState([
-    {role:'ai', text:'Hi! I can explain kidney-related indicators, help you understand your report, and discuss diet or lifestyle questions. I do not replace a doctor.'},
-    {role:'user', text:'Is beef hotpot suitable for me?'},
-    {role:'ai', text:'Because the demo profile shows elevated uric acid, I would classify beef hotpot as something to limit rather than eat frequently. A smaller meat portion and less broth would generally be preferable.'},
+    {role:'ai', text:'Hi! I can explain kidney-related indicators, help you understand your latest report, and discuss diet or lifestyle questions. I provide educational guidance and do not replace your doctor.'},
   ])
   const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const send = () => {
-    if (!input.trim()) return
-    setMessages([...messages,
-      {role:'user', text:input.trim()},
-      {role:'ai', text:'This is a UI prototype response. In the final system, this reply will come from the LLM/RAG backend using the user profile and uploaded reports.'},
-    ])
+  const send = async () => {
+    const question = input.trim()
+    if (!question || loading) return
+
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      setError('Please sign in before using the AI assistant.')
+      return
+    }
+
+    const conversationHistory = messages.slice(-10)
+    setMessages(current => [...current, {role:'user', text:question}])
     setInput('')
+    setError('')
+    setLoading(true)
+
+    try {
+      const response = await fetch('http://127.0.0.1:8000/api/assistant/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          question,
+          history: conversationHistory,
+        }),
+      })
+
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string'
+            ? data.detail
+            : 'Unable to get an answer right now.'
+        )
+      }
+
+      setMessages(current => [
+        ...current,
+        {role:'ai', text:data.answer},
+      ])
+    } catch (err) {
+      setError(err.message || 'Unable to connect to the server.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -25,20 +64,37 @@ export default function AIAssistant() {
           <h3 className="section-title">AI Kidney Health Assistant</h3>
           <div className="small muted" style={{marginTop:4}}>Answers can use your uploaded report data.</div>
         </div>
-        <span className="badge badge-success">Online</span>
+        <span className="badge badge-success">AI-assisted</span>
       </div>
 
       <div className="chat-body">
         {messages.map((m, i) => (
-          <div key={i} className={`chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-ai'}`}>{m.text}</div>
+          <div
+            key={i}
+            className={`chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-ai'}`}
+            style={{whiteSpace:'pre-wrap'}}
+          >
+            {m.text}
+          </div>
         ))}
+        {loading && (
+          <div className="chat-bubble chat-ai">Thinking…</div>
+        )}
+        {error && (
+          <div className="callout callout-amber" style={{marginTop:12}}>
+            {error}
+          </div>
+        )}
       </div>
 
       <div className="chat-input-row">
         <input className="input" value={input} onChange={e => setInput(e.target.value)}
           placeholder="Ask about your report, food, or kidney health..."
+          disabled={loading}
           onKeyDown={e => e.key === 'Enter' && send()} />
-        <button className="btn btn-primary" onClick={send}>Send</button>
+        <button className="btn btn-primary" disabled={loading || !input.trim()} onClick={send}>
+          {loading ? 'Sending…' : 'Send'}
+        </button>
       </div>
     </div>
   )

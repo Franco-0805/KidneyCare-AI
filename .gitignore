@@ -9,3 +9,20 @@ backend/.venv/
 frontend/node_modules/
 *.db
 test_*.py
+
+# Local ML datasets, downloads, experiments, and test images
+ml/data/
+ml/dataset/
+ml/dataset_30/
+ml/dataset_yolo/
+ml/dataset_yolo_100/
+ml/dataset_yolo_multi/
+runs/
+ml/yolo*.pt
+ml/test*.jpg
+ml/test*.jpeg
+ml/test*.png
+
+# Keep only the deployable YOLO V1 checkpoint in version control
+ml/models/*
+!ml/models/food_yolo_100_finetune_5.pt

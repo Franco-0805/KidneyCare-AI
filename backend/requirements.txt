@@ -1,2 +1,2 @@
-# Backend dependencies will be added later.
-# Planned: fastapi, uvicorn, pydantic, python-multipart, etc.
+alembic>=1.13,<2
+ultralytics>=8.4,<9
