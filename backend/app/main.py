@@ -30,8 +30,12 @@ from app.auth import (
     SECRET_KEY,
     ALGORITHM)
 from app.email_service import send_password_reset_email
+from app.food_estimation_service import (
+    FoodEstimationError,
+    estimate_food_and_nutrition,
+)
 from app.food_database import FOOD_DATABASE
-from app.nutrition_service import get_nutrition
+from app.nutrition_database import NUTRITION_DATABASE
 from app.indicator_normalization import normalize_indicators
 import pytesseract
 import json
@@ -249,7 +253,7 @@ async def analyze_food(
 
     detections = detect_foods(
         image,
-        confidence_threshold=0.10
+        confidence_threshold=0.20
     )
 
     if not detections:
@@ -298,19 +302,42 @@ async def analyze_food(
     # 5. Food information
     # ==============================
 
-    food = FOOD_DATABASE.get(food_name, {
-        "category": "Detected food",
-        "ingredients": [],
-        "cookingMethod": "Unknown",
-        "visibleFatLevel": "Unknown",
-        "servingSize": "Unknown",
-    })
+    food = FOOD_DATABASE.get(food_name)
 
     # ==============================
     # 6. Nutrition analysis
     # ==============================
 
-    nutrition = get_nutrition(food_name)
+    nutrition = NUTRITION_DATABASE.get(food_name)
+
+    if food is None or nutrition is None:
+        try:
+            estimated_food, estimated_nutrition = (
+                estimate_food_and_nutrition(yolo_food_name)
+            )
+        except FoodEstimationError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Nutrition estimation is temporarily unavailable. "
+                    "Please try again later."
+                ),
+            ) from exc
+
+        if food is None:
+            food = estimated_food
+        if nutrition is None:
+            nutrition = estimated_nutrition
+    else:
+        nutrition = {
+            **nutrition,
+            "dataType": "verified_database",
+            "estimateConfidence": "verified",
+            "nutritionNote": (
+                "Reference values for the standard serving size; actual "
+                "nutrition varies by ingredients, recipe, and portion."
+            ),
+        }
 
     # ==============================
     # 7. Personalized recommendation

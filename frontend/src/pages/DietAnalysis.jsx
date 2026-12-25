@@ -283,6 +283,22 @@ export default function DietAnalysis() {
                 </div>
               )}
 
+              {foodResult.dataType === "ai_estimate" && (
+                <div
+                  className="callout callout-amber"
+                  style={{ marginTop: 12 }}
+                >
+                  <strong>AI-estimated nutrition</strong>
+                  <div
+                    className="small"
+                    style={{ marginTop: 6 }}
+                  >
+                    {foodResult.nutritionNote ||
+                      "Values are estimated for a typical serving and may vary by recipe and portion size."}
+                  </div>
+                </div>
+              )}
+
               <div
                 className="small muted"
                 style={{ marginTop: 6 }}

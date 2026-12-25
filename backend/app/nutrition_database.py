@@ -26,6 +26,87 @@ def create_nutrition(
 
 NUTRITION_DATABASE = {
 
+    # Approximate values for the serving sizes defined in food_database.py.
+    # Actual values vary by recipe, brand, added salt, sauce, and portion size.
+
+    "White Rice": create_nutrition(
+        "Low",
+        "5.4 g",
+        "2 mg",
+        "70 mg",
+        "86 mg",
+        "260 kcal",
+        "0.6 g",
+        "56.3 g",
+        "0.1 g",
+        "0.8 g",
+    ),
+
+    "Fried Rice": create_nutrition(
+        "Low",
+        "6 g",
+        "155 mg",
+        "185 mg",
+        "106 mg",
+        "273 kcal",
+        "8 g",
+        "45 g",
+        "2 g",
+        "2.5 g",
+    ),
+
+    "Sashimi": create_nutrition(
+        "Medium",
+        "40 g",
+        "75 mg",
+        "700 mg",
+        "450 mg",
+        "220 kcal",
+        "6 g",
+        "0 g",
+        "0 g",
+        "0 g",
+    ),
+
+    "Hot Dog": create_nutrition(
+        "Medium",
+        "18 g",
+        "1300 mg",
+        "300 mg",
+        "250 mg",
+        "500 kcal",
+        "30 g",
+        "40 g",
+        "6 g",
+        "2 g",
+    ),
+
+    "Donut": create_nutrition(
+        "Low",
+        "5 g",
+        "326 mg",
+        "201 mg",
+        "117 mg",
+        "421 kcal",
+        "23 g",
+        "51 g",
+        "25 g",
+        "1.5 g",
+    ),
+
+    "Pho": create_nutrition(
+        "Medium",
+        "20 g",
+        "1200 mg",
+        "450 mg",
+        "250 mg",
+        "350 kcal",
+        "10 g",
+        "45 g",
+        "4 g",
+        "2 g",
+    ),
+
     "Pizza": create_nutrition(
         "Low",
         "22 g",
